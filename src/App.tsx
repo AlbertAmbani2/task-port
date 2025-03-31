@@ -1,25 +1,28 @@
+// src/App.tsx
 import React from 'react';
-import logo from './logo.svg';
-import './App.css';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+  import { ThemeProvider } from 'styled-components';
+import LandingPage from './pages/LandingPage';
+import { theme } from './styles/theme';
+import { GlobalStyles } from './styles/GlobalStyles';
+import { AuthProvider } from './context/AuthContext';
+
+
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.tsx</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <ThemeProvider theme={theme}>
+      <AuthProvider>
+        <GlobalStyles />  
+        <Router>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/signup" element={<div>Sign Up Page (Coming Soon)</div>} />
+            <Route path="/login" element={<div>Log In Page (Coming Soon)</div>} />
+          </Routes>
+        </Router>
+      </AuthProvider> 
+    </ThemeProvider>
   );
 }
 
