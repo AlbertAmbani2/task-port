@@ -1,12 +1,6 @@
 // src/context/AuthContext.tsx
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
-import { loginUser } from '../services/mockApi';
-
-interface User {
-  id: string;
-  username: string;
-  role: 'employee' | 'manager' | 'admin';
-}
+import { loginUser, User } from '../services/mockApi';
 
 interface AuthContextType {
   user: User | null;

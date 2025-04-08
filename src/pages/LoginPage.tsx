@@ -1,7 +1,7 @@
 // src/pages/LoginPage.tsx
 import React, { useState } from 'react';
 import styled from 'styled-components';
-import { useHistory } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Container, FlexCenter } from '../styles/commonStyles';
 import { Button } from '../components/Button';
@@ -48,14 +48,14 @@ const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const { login } = useAuth();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     try {
       await login(username, password);
-      history.push('/admin');
+      navigate('/admin');
     } catch (err) {
       setError('Invalid username or password');
     }
@@ -65,7 +65,7 @@ const LoginPage: React.FC = () => {
     <LoginWrapper>
       <Container>
         <LoginForm onSubmit={handleSubmit}>
-          <Title>Admin Login</Title>
+          <Title>Login</Title>
           {error && <ErrorMessage>{error}</ErrorMessage>}
           <Input
             type="text"
@@ -82,7 +82,7 @@ const LoginPage: React.FC = () => {
             required
           />
           <Button as="button" type="submit">
-            Log In
+            Log In    
           </Button>
         </LoginForm>
       </Container>

@@ -3,6 +3,10 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
   import { ThemeProvider } from 'styled-components';
 import LandingPage from './pages/LandingPage';
+import SignUpPage from './pages/SignUpPage';
+import LoginPage from './pages/LoginPage';
+import AdminDashboard from './pages/AdminDashboard';
+import ProtectedRoute from './components/ProtectedRoute';   
 import { theme } from './styles/theme';
 import { GlobalStyles } from './styles/GlobalStyles';
 import { AuthProvider } from './context/AuthContext';
@@ -17,8 +21,16 @@ function App() {
         <Router>
           <Routes>
             <Route path="/" element={<LandingPage />} />
-            <Route path="/signup" element={<div>Sign Up Page (Coming Soon)</div>} />
-            <Route path="/login" element={<div>Log In Page (Coming Soon)</div>} />
+            <Route path="/signup" element={<SignUpPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route 
+              path="/admin" 
+              element={
+              <ProtectedRoute role="admin">
+                <AdminDashboard />
+              </ProtectedRoute>
+              }
+              />
           </Routes>
         </Router>
       </AuthProvider> 
