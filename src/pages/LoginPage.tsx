@@ -7,10 +7,11 @@ import { Container, FlexCenter } from '../styles/commonStyles';
 import { Button } from '../components/Button';
 
 const LoginWrapper = styled(FlexCenter)`
-  flex-direction: column;
   min-height: 100vh;
   background-color: ${({ theme }) => theme.colors.background};
-  text-align: center;
+  width:100vw;
+  margin:0 16rem;
+  padding:0;
 `;
 
 const LoginForm = styled.form`
@@ -20,6 +21,9 @@ const LoginForm = styled.form`
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 400px;
+  display:flex;
+  flex-direction: column;
+  align-items: center;
 `;
 
 const Title = styled.h2`

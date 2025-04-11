@@ -40,20 +40,15 @@ export const getCompanyInfo = async () => {
   };
   
   export const loginUser = async (username: string, password: string) => {
-    return new Promise<User>((resolve, reject) => {
-      setTimeout(() => {
-        const users = JSON.parse(localStorage.getItem('users') || '[]');
-        if (users.length === 0) {
-          users = await getUsers(); // This will populate localStorage with default users
-        }
-        const user = users.find((u: User) => u.username === username && u.password === password);
-        if (user) {
-          resolve(user);
-        } else {
-          reject(new Error('Invalid credentials'));
-        }
-      }, 500);
-    });
+    let users = JSON.parse(localStorage.getItem('users') || '[]');
+    if (users.length === 0) {
+      users = await getUsers(); 
+    }
+    const user = users.find((u: User) => u.username === username && u.password === password);
+    if (user) {
+      return user; 
+    }
+    throw new Error('Invalid credentials');
   };
   
   export const getUsers = async () => {

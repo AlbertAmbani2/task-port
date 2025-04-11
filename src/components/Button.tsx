@@ -29,6 +29,7 @@ const StyledButton = styled(Link).withConfig({
   transition: background-color 0.3s;
   width: 100%;
   text-align: center;
+  cursor:pointer;
 
   @media (min-width: ${({ theme }) => theme.breakpoints.tablet}) {
     width: auto;
