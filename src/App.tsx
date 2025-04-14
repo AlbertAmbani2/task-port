@@ -6,6 +6,7 @@ import LandingPage from './pages/LandingPage';
 import SignUpPage from './pages/SignUpPage';
 import LoginPage from './pages/LoginPage';
 import AdminDashboard from './pages/AdminDashboard';
+import ManagerDashboard from './pages/ManagerDashboard';
 import ProtectedRoute from './components/ProtectedRoute';   
 import { theme } from './styles/theme';
 import { GlobalStyles } from './styles/GlobalStyles';
@@ -31,6 +32,14 @@ function App() {
               </ProtectedRoute>
               }
               />
+              <Route
+              path="/manager"
+              element={
+                <ProtectedRoute role="manager">
+                  <ManagerDashboard />
+                </ProtectedRoute>
+              }
+            />
           </Routes>
         </Router>
       </AuthProvider> 

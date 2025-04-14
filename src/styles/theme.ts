@@ -1,33 +1,35 @@
 // src/styles/theme.ts
 export const theme = {
-    colors: {
-      primary: '#1a3c61', // Used in Landing Page buttons
-      primaryHover: '#2a5d8f',
-      background: '#f0f4f8', // Landing Page background
-      text: '#333', // Default text color
-      muted: '#666', // For loading text
+  colors: {
+    primary: '#007bff',
+    secondary: '#6c757d',
+    background: '#f5f7fa',
+    backgroundLight: '#ffffff',
+    text: '#333333',
+    muted: '#d1d3e0',
+    success: '#28a745',
+    warning: '#ffca2c',
+    danger: '#ff4d4f',
+  },
+  spacing: {
+    small: '8px',
+    medium: '16px',
+    large: '24px',
+  },
+  typography: {
+    title: {
+      fontSize: '1.8rem',
+      fontSizeLarge: '2.2rem',
+      fontWeight: '600',
     },
-    typography: {
-      title: {
-        fontSize: '2rem',
-        fontSizeLarge: '2.5rem',
-        fontWeight: 700,
-      },
-      body: {
-        fontSize: '1rem',
-        fontSizeLarge: '1.2rem',
-        lineHeight: 1.6,
-      },
+    body: {
+      fontSize: '1rem',
+      fontSizeLarge: '1.2rem',
+      lineHeight: '1.6',
     },
-    spacing: {
-      small: '10px',
-      medium: '20px',
-      large: '40px',
-    },
-    breakpoints: {
-      tablet: '768px',
-      desktop: '1024px',
-    },
-  };
-  
-  export type ThemeType = typeof theme;
+  },
+  breakpoints: {
+    tablet: '768px',
+    desktop: '1024px',
+  },
+};

@@ -58,9 +58,15 @@ const LoginPage: React.FC = () => {
     e.preventDefault();
     setError('');
     try {
-      await login(username, password);
+      const loggedInUser = await login(username, password);
+      if (loggedInUser.role === 'admin') {
       navigate('/admin');
-    } catch (err) {
+    } else if (loggedInUser.role === 'manager') {
+      navigate('/manager');
+    } else {
+      navigate('/'); // Redirect employees to landing page for now
+    }
+  }   catch (err) {
       setError('Invalid username or password');
     }
   };

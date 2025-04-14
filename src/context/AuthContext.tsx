@@ -4,7 +4,7 @@ import { loginUser, User } from '../services/mockApi';
 
 interface AuthContextType {
   user: User | null;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<User>;
   logout: () => void;
 }
 
@@ -28,6 +28,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const user = await loginUser(username, password);
     setUser(user);
     localStorage.setItem('user', JSON.stringify(user));
+    return user;
   };
 
   const logout = () => {
