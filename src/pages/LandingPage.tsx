@@ -5,12 +5,38 @@ import styled from 'styled-components';
 import { getCompanyInfo } from '../services/mockApi';
 import { Button } from '../components/Button';
 import { Container, FlexCenter } from '../styles/commonStyles';
+import backgroundImage from '../assets/background.jpg';
 
 const LandingWrapper = styled(FlexCenter)`
+  background-image: url(${backgroundImage});
+  background-size: cover;   // Ensure the image covers the entire section
+  background-position: center;
+  background-repeat: no-repeat;   // Prevent the image from repeating
+  height: 100vh;
   flex-direction: column;
   min-height: 100vh;
   background-color: ${({ theme }) => theme.colors.background};
   text-align: center;
+  position: relative;
+
+  // Add a dark overlay to improve text readability
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.55); // Semi-transparent black overlay
+    z-index: 2;
+  }
+
+  // Ensure content is above the overlay
+  & > * {
+    position: relative;
+    z-index: 2;
+  }
+
 `;
 
 const CompanyInfo = styled(Container)`
@@ -20,7 +46,7 @@ const CompanyInfo = styled(Container)`
 const Title = styled.h1`
   font-size: ${({ theme }) => theme.typography.title.fontSize};
   font-weight: ${({ theme }) => theme.typography.title.fontWeight};
-  color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.text};
   margin-bottom: ${({ theme }) => theme.spacing.medium};
 
   @media (min-width: ${({ theme }) => theme.breakpoints.tablet}) {

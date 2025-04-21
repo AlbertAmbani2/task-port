@@ -349,7 +349,7 @@ const ManagerDashboard: React.FC = () => {
       </SidebarToggle>
 
       <Sidebar isOpen={isSidebarOpen}>
-        <Title style={{ color: 'white', fontSize: '1.8rem' }}>Manager Portal</Title>
+        <Title style={{ color: 'white', fontSize: '1.5rem' }}>Manager Portal</Title>
         <SidebarItem
           active={activeTab === 'departments'}
           onClick={() => {

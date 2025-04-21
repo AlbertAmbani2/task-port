@@ -6,6 +6,7 @@ import LandingPage from './pages/LandingPage';
 import SignUpPage from './pages/SignUpPage';
 import LoginPage from './pages/LoginPage';
 import AdminDashboard from './pages/AdminDashboard';
+import EmployeeDashboard from './pages/EmployeeDashboard';
 import ManagerDashboard from './pages/ManagerDashboard';
 import ProtectedRoute from './components/ProtectedRoute';   
 import { theme } from './styles/theme';
@@ -40,6 +41,9 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            <Route 
+            path="/employee" 
+            Component={EmployeeDashboard} />
           </Routes>
         </Router>
       </AuthProvider> 

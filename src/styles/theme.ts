@@ -1,15 +1,15 @@
-// src/styles/theme.ts
+// src/styles/theme.ts (reverted to "previous" theme)
 export const theme = {
   colors: {
-    primary: '#007bff',
-    secondary: '#6c757d',
-    background: '#f5f7fa',
-    backgroundLight: '#ffffff',
-    text: '#333333',
-    muted: '#d1d3e0',
-    success: '#28a745',
-    warning: '#ffca2c',
-    danger: '#ff4d4f',
+    primary: '#008080', // Teal 
+    secondary: '#666633', // Olive gray 
+    background: '#e8ecef', // Softer gray 
+    backgroundLight: '#ffffff', // Keep as white 
+    text: '#ffffff', // Keep as white
+    muted: '#b0bec5', // Lighter muted tone 
+    success: '#2e7d32', // Darker green 
+    warning: '#ffb300', // Amber 
+    danger: '#d32f2f', // Darker red 
   },
   spacing: {
     small: '8px',
@@ -29,6 +29,7 @@ export const theme = {
     },
   },
   breakpoints: {
+    mobile: '480px',
     tablet: '768px',
     desktop: '1024px',
   },

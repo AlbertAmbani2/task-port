@@ -3,15 +3,24 @@ import React, { useState } from 'react';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Container, FlexCenter } from '../styles/commonStyles';
+import { FlexCenter } from '../styles/commonStyles';
 import { Button } from '../components/Button';
 
 const LoginWrapper = styled(FlexCenter)`
   min-height: 100vh;
   background-color: ${({ theme }) => theme.colors.background};
-  width:100vw;
-  margin:0 16rem;
+  width:100%;
+  margin:0;
   padding:0;
+
+  // Responsive padding for the wrapper
+  @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
+    padding: 0 ${({ theme }) => theme.spacing.medium}; // Smaller padding on tablet
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    padding: 0 ${({ theme }) => theme.spacing.small}; // Even smaller padding on mobile
+  }
 `;
 
 const LoginForm = styled.form`
@@ -24,6 +33,17 @@ const LoginForm = styled.form`
   display:flex;
   flex-direction: column;
   align-items: center;
+
+  // Responsive adjustments for the form
+  @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
+    max-width: 350px; // Slightly smaller form width on tablet
+    padding: ${({ theme }) => theme.spacing.small}; // Reduce padding
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    max-width: 300px; // Further reduce form width on mobile
+    padding: ${({ theme }) => theme.spacing.small};
+  }
 `;
 
 const Title = styled.h2`
@@ -64,7 +84,7 @@ const LoginPage: React.FC = () => {
     } else if (loggedInUser.role === 'manager') {
       navigate('/manager');
     } else {
-      navigate('/'); // Redirect employees to landing page for now
+      navigate('/employee'); // Redirect employees to landing page for now
     }
   }   catch (err) {
       setError('Invalid username or password');
@@ -72,8 +92,7 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <LoginWrapper>
-      <Container>
+    <LoginWrapper>      
         <LoginForm onSubmit={handleSubmit}>
           <Title>Login</Title>
           {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -94,8 +113,7 @@ const LoginPage: React.FC = () => {
           <Button as="button" type="submit">
             Log In    
           </Button>
-        </LoginForm>
-      </Container>
+        </LoginForm>      
     </LoginWrapper>
   );
 };
