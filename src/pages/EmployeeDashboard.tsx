@@ -1,5 +1,6 @@
 // src/pages/EmployeeDashboard.tsx
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { theme } from '../styles/theme';
 import { useAuth } from '../context/AuthContext';
@@ -151,7 +152,7 @@ const TaskCard = styled.div`
 
 const Select = styled.select`
   padding: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.muted}; // Matches LoginPage
+  border: 1px solid ${({ theme }) => theme.colors.muted}; 
   border-radius: 5px;
   font-size: 1rem;
   &:focus {
@@ -204,6 +205,7 @@ const CloseButton = styled.button`
 
 const EmployeeDashboard: React.FC = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<string[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
@@ -252,6 +254,12 @@ const EmployeeDashboard: React.FC = () => {
     }
   };
 
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+    setIsSidebarOpen(false);
+  }
+
   return (
     <DashboardWrapper>
       <SidebarToggle onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
@@ -271,10 +279,7 @@ const EmployeeDashboard: React.FC = () => {
         </SidebarItem>
         <SidebarItem
           active={false}
-          onClick={() => {
-            logout();
-            setIsSidebarOpen(false);
-          }}
+          onClick={handleLogout }
         >
           Log Out
         </SidebarItem>
