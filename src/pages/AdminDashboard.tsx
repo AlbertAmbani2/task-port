@@ -119,7 +119,7 @@ const UserCard = styled.div`
 
 const UserInfo = styled.div`
   font-size: 1rem;
-  color: ${({ theme }) => theme.colors.text};
+  color: ${({ theme }) => theme.colors.primary};
 `;
 
 const AdminDashboard: React.FC = () => {

@@ -17,6 +17,8 @@ import {
 import { User, Department, Task } from '../types';
 import { Container, FlexCenter } from '../styles/commonStyles';
 import { Button } from '../components/Button';
+import { useNavigate } from 'react-router-dom';
+//import { log } from 'console';
 
 const DashboardWrapper = styled.div`
   display: flex;
@@ -117,7 +119,7 @@ const Section = styled.div`
 
 const SectionTitle = styled.h3`
   font-size: 1.5rem;
-  color: ${({ theme }) => theme.colors.text};
+  color: ${({ theme }) => theme.colors.primary};
   margin-bottom: ${({ theme }) => theme.spacing.medium};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
@@ -221,6 +223,7 @@ const CloseButton = styled.button`
 
 const ManagerDashboard: React.FC = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [users, setUsers] = useState<User[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -342,6 +345,12 @@ const ManagerDashboard: React.FC = () => {
 
   const managerDepartments = departments.filter((dept) => dept.managerId === user?.id);
 
+  const handleLogout = () => {
+    logout ();
+    navigate ('/login');
+    setIsSidebarOpen(false);
+  };
+
   return (
     <DashboardWrapper>
       <SidebarToggle onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
@@ -379,11 +388,8 @@ const ManagerDashboard: React.FC = () => {
         </SidebarItem>
         <SidebarItem
           active={false} // Add the active prop
-          onClick={() => {
-            logout();
-            setIsSidebarOpen(false);
-          }}
-        >
+          onClick={ handleLogout }
+          >
           Log Out
         </SidebarItem>
       </Sidebar>

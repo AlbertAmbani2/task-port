@@ -15,7 +15,11 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => {
+    const savedUser =localStorage.getItem('user');
+    return savedUser ? JSON.parse(savedUser) : null;
+  }
+);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');

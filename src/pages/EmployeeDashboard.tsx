@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { getTasks, updateTask } from '../services/mockApi';
 import { Task } from '../types';
 import { Container, FlexCenter } from '../styles/commonStyles';
-import { Button } from '../components/Button';
+//import { Button } from '../components/Button';
 
 const DashboardWrapper = styled.div`
   display: flex;
@@ -116,7 +116,7 @@ const Section = styled.div`
 
 const SectionTitle = styled.h3`
   font-size: 1.5rem;
-  color: ${({ theme }) => theme.colors.text}; // Matches LoginPage text
+  color: ${({ theme }) => theme.colors.primary};
   margin-bottom: ${({ theme }) => theme.spacing.medium};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
@@ -131,6 +131,8 @@ const SectionTitle = styled.h3`
 const TaskCard = styled.div`
   background: white;
   padding: ${({ theme }) => theme.spacing.medium};
+  color: ${({ theme }) => theme.colors.primary};
+
   border-radius: 8px;
   margin-bottom: ${({ theme }) => theme.spacing.small};
   display: flex;
@@ -247,7 +249,7 @@ const EmployeeDashboard: React.FC = () => {
     if (newStatus === 'completed') {
       // Remove completed task from the UI
       setTasks(tasks.filter((t) => t.id !== taskId));
-      addNotification(`Task "${updatedTask.title}" marked as completed and removed.`);
+      addNotification(`Task "${updatedTask.title}" Task completed successifully`);
     } else {
       setTasks(tasks.map((t) => (t.id === taskId ? updatedTask : t)));
       addNotification(`Task "${updatedTask.title}" updated to "${newStatus}".`);
@@ -299,7 +301,7 @@ const EmployeeDashboard: React.FC = () => {
           <Section>
             <SectionTitle>Your Tasks</SectionTitle>
             {tasks.length === 0 ? (
-              <p style={{ color: theme.colors.text }}>
+              <p style={{ color: theme.colors.primary }}>
                 No tasks assigned to you at the moment.
               </p>
             ) : (
