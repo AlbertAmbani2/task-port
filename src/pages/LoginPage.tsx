@@ -1,10 +1,12 @@
 // src/pages/LoginPage.tsx
 import React, { useState } from 'react';
 import styled from 'styled-components';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { FlexCenter } from '../styles/commonStyles';
 import { Button } from '../components/Button';
+import { theme } from '../styles/theme';
+
 
 const LoginWrapper = styled(FlexCenter)`
   min-height: 100vh;
@@ -67,6 +69,35 @@ const ErrorMessage = styled.p`
   margin-bottom: ${({ theme }) => theme.spacing.small};
 `;
 
+const BackToHomeLink = styled(Link)`
+  margin-top: ${({ theme }) => theme.spacing.medium}; // Space above the link
+  font-size: 0.9rem; 
+  color: ${({ theme }) => theme.colors.primary}; 
+  border: 1px solid ${({ theme }) => theme.colors.primary};
+  padding: 5px 10px;
+  border-radius:10px;
+  text-decoration: none; 
+  position: relative; // For the animated underline effect
+  transition: color 0.3s ease;
+
+  &:hover {
+    background-color: ${({ theme }) => theme.colors.primary}; // Olive gray on hover
+    color: white;
+    
+  }
+
+  // Responsive font size
+  @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
+    font-size: 0.85rem;
+    margin-top: ${({ theme }) => theme.spacing.small};
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    font-size: 0.8rem;
+    margin-top: ${({ theme }) => theme.spacing.small};
+  }
+`;
+
 const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -113,6 +144,7 @@ const LoginPage: React.FC = () => {
           <Button as="button" type="submit">
             Log In    
           </Button>
+          <BackToHomeLink to="/">Back to Home</BackToHomeLink>
         </LoginForm>      
     </LoginWrapper>
   );

@@ -20,5 +20,7 @@ export interface User {
     assignedTo: string; // User ID of the employee assigned to the task
     departmentId: string; // Department the task belongs to
     status: 'pending' | 'in-progress' | 'completed';
+    dueDate: string;
     createdBy: string; // User ID of the manager who created the task
+    assignedBy: string;
   }

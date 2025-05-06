@@ -129,6 +129,7 @@ const SectionTitle = styled.h3`
 
 const Card = styled.div`
   background: ${({ theme }) => theme.colors.background};
+  color: ${({ theme }) => theme.colors.primary};
   padding: ${({ theme }) => theme.spacing.medium};
   border-radius: 8px;
   margin-bottom: ${({ theme }) => theme.spacing.small};

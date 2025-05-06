@@ -119,7 +119,9 @@ export const createTask = async (
   description: string,
   assignedTo: string,
   departmentId: string,
-  createdBy: string
+  createdBy: string,
+  dueDate: string = new Date().toISOString(), // Default to current date if not provided
+  assignedBy: string = createdBy
 ) => {
   const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
   const newTask: Task = {
@@ -130,14 +132,64 @@ export const createTask = async (
     departmentId,
     status: 'pending',
     createdBy,
+    dueDate,
+    assignedBy,
   };
   tasks.push(newTask);
   localStorage.setItem('tasks', JSON.stringify(tasks));
   return newTask;
 };
 
+export const seedTasks = async () => {
+  const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  if (tasks.length === 0) {
+    const defaultTasks: Task[] = [
+      {
+        id: '1',
+        title: 'Complete Project Proposal',
+        description: 'Draft the initial project proposal for the new client.',
+        assignedTo: '2', // john
+        departmentId: '1',
+        status: 'pending',
+        createdBy: '1', // admin
+        dueDate: '2025-04-28T00:00:00Z', // Past due
+        assignedBy: '1',
+      },
+      {
+        id: '2',
+        title: 'Review Codebase',
+        description: 'Perform a code review for the recent changes.',
+        assignedTo: '3', // jane
+        departmentId: '1',
+        status: 'in-progress',
+        createdBy: '1',
+        dueDate: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(), // Due in 12 hours
+        assignedBy: '1',
+      },
+      {
+        id: '3',
+        title: 'Update Documentation',
+        description: 'Update the project documentation with recent changes.',
+        assignedTo: '3', // jane
+        departmentId: '1',
+        status: 'completed',
+        createdBy: '1',
+        dueDate: '2025-05-01T00:00:00Z',
+        assignedBy: '1',
+      },
+    ];
+    localStorage.setItem('tasks', JSON.stringify(defaultTasks));
+    return defaultTasks;
+  }
+  return tasks;
+}
+
 export const getTasks = async () => {
-  return JSON.parse(localStorage.getItem('tasks') || '[]') as Task[];
+  let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  if (tasks.length === 0) {
+    tasks = await seedTasks();
+  }
+  return tasks as Task[];
 };
 
 export const updateTask = async (taskId: string, updates: Partial<Task>) => {

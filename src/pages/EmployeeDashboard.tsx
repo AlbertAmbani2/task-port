@@ -1,18 +1,17 @@
 // src/pages/EmployeeDashboard.tsx
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import { useNavigate } from 'react-router-dom';
 import { theme } from '../styles/theme';
 import { useAuth } from '../context/AuthContext';
 import { getTasks, updateTask } from '../services/mockApi';
 import { Task } from '../types';
 import { Container, FlexCenter } from '../styles/commonStyles';
-//import { Button } from '../components/Button';
 
 const DashboardWrapper = styled.div`
   display: flex;
   min-height: 100vh;
-  background-color: ${({ theme }) => theme.colors.background}; // Matches LoginPage
+  background-color: ${({ theme }) => theme.colors.background}; 
 `;
 
 const Sidebar = styled.nav<{ isOpen: boolean }>`
@@ -75,7 +74,7 @@ const SidebarItem = styled.div<{ active: boolean }>`
 const MainContent = styled(Container)`
   flex: 1;
   padding: ${({ theme }) => theme.spacing.large};
-  background-color: ${({ theme }) => theme.colors.background}; // Matches LoginPage
+  background-color: ${({ theme }) => theme.colors.background}; 
   margin-left: 250px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
@@ -128,7 +127,7 @@ const SectionTitle = styled.h3`
   }
 `;
 
-const TaskCard = styled.div`
+const TaskCard = styled.div<{ isOverdue?: boolean; isDueSoon?: boolean }>`
   background: white;
   padding: ${({ theme }) => theme.spacing.medium};
   color: ${({ theme }) => theme.colors.primary};
@@ -138,7 +137,8 @@ const TaskCard = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border: 1px solid ${({ theme }) => theme.colors.muted}; // Matches LoginPage input borders
+  border: 1px solid ${({ theme, isOverdue, isDueSoon }) => 
+    isOverdue ? theme.colors.danger : isDueSoon ? theme.colors.warning : theme.colors.muted}; // Matches LoginPage input borders
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   &:hover {
     transform: translateY(-2px);
@@ -150,6 +150,14 @@ const TaskCard = styled.div`
     align-items: flex-start;
     gap: 10px;
   }
+`;
+
+const TaskDetails = styled.div`
+  margin-top: ${({ theme }) => theme.spacing.small};
+  padding: ${({ theme }) => theme.spacing.small};
+  background-color: ${({ theme }) => theme.colors.backgroundLight};
+  border-radius: 5px;
+  border: 1px solid ${({ theme }) => theme.colors.muted};
 `;
 
 const Select = styled.select`
@@ -170,6 +178,24 @@ const Select = styled.select`
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     font-size: 0.85rem;
     padding: 5px;
+  }
+`;
+
+const FilterContainer = styled.div`
+  display: flex;
+  gap: ${({ theme }) => theme.spacing.small};
+  margin-bottom: ${({ theme }) => theme.spacing.medium};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    flex-direction: column;
+  }
+`;
+
+const FilterSelect = styled(Select)`
+  width: 150px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    width: 100%;
   }
 `;
 
@@ -209,9 +235,12 @@ const EmployeeDashboard: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [completedTasks, setCompletedTasks] = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<string[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
   const [activeTab, setActiveTab] = useState('tasks');
+  const [selectedTask, setSelectedTask] = useState<string | null>(null);
+  const [filterStatus, setFilterStatus] = useState<string>('all');
 
   useEffect(() => {
     const handleResize = () => {
@@ -224,14 +253,18 @@ const EmployeeDashboard: React.FC = () => {
   useEffect(() => {
     const fetchTasks = async () => {
       const fetchedTasks: Task[] = await getTasks();
-      // Filter tasks assigned to the current employee and not completed
-      const employeeTasks = fetchedTasks.filter(
-        (task) => task.assignedTo === user?.id && task.status !== 'completed'
-      );
-      setTasks(employeeTasks);
-    };
-    fetchTasks();
+      // Filter tasks assigned to the current employee
+    const employeeTasks = fetchedTasks.filter((task) => task.assignedTo === user?.id);
+
+    //separate active and completed tasks
+    const activeTasks = employeeTasks.filter((task) => task.status !== 'completed'); 
+    const completed = employeeTasks.filter((task) => task.status === 'completed');
+    setTasks(activeTasks);
+    setCompletedTasks(completed);
+};
+fetchTasks();
   }, [user]);
+
 
   const addNotification = (message: string) => {
     setNotifications((prev) => [...prev, message]);
@@ -247,18 +280,44 @@ const EmployeeDashboard: React.FC = () => {
 
     const updatedTask = await updateTask(taskId, { ...task, status: newStatus });
     if (newStatus === 'completed') {
-      // Remove completed task from the UI
+      // Remove from active tasks and add to completed tasks
       setTasks(tasks.filter((t) => t.id !== taskId));
-      addNotification(`Task "${updatedTask.title}" Task completed successifully`);
+      setCompletedTasks((prev) => [...prev, updatedTask]);
+      addNotification(`Task "${updatedTask.title}" completed successifully and removed`);
     } else {
       setTasks(tasks.map((t) => (t.id === taskId ? updatedTask : t)));
       addNotification(`Task "${updatedTask.title}" updated to "${newStatus}".`);
     }
+      setSelectedTask(null);
   };
+
+  const toggleTaskDetails = (taskId: string) => {
+    setSelectedTask(selectedTask === taskId ? null : taskId);
+  };
+
+  const filteredTasks = tasks.filter((task) =>
+    filterStatus === 'all' ? true : task.status === filterStatus
+  );
+
+  const isTaskOverdue = (dueDate: string) => {
+    try {
+      return new Date(dueDate) < new Date();
+    } catch (error) {
+      return false;
+    }
+  };
+
+  const isTaskDueSoon = (dueDate: string) => {
+    const now = new Date();
+    const due = new Date(dueDate);
+    const diffInHours = (due.getTime() - now.getTime()) / (1000 * 60 * 60);
+    return diffInHours <= 24 && diffInHours > 0; // Due within 24 hours
+  };
+
 
   const handleLogout = () => {
     logout();
-    navigate('/');
+    navigate ('/login');
     setIsSidebarOpen(false);
   }
 
@@ -280,8 +339,17 @@ const EmployeeDashboard: React.FC = () => {
           Tasks
         </SidebarItem>
         <SidebarItem
+          active={activeTab === 'history'}
+          onClick={() => {
+            setActiveTab('history');
+            setIsSidebarOpen(false);
+          }}
+        >
+          Task History
+        </SidebarItem>
+        <SidebarItem
           active={false}
-          onClick={handleLogout }
+          onClick= { handleLogout }
         >
           Log Out
         </SidebarItem>
@@ -300,27 +368,94 @@ const EmployeeDashboard: React.FC = () => {
         {activeTab === 'tasks' && (
           <Section>
             <SectionTitle>Your Tasks</SectionTitle>
-            {tasks.length === 0 ? (
+            <FilterContainer>
+              <FilterSelect
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+              >
+                <option value="all">All</option>
+                <option value="pending">Pending</option>
+                <option value="in-progress">In Progress</option>
+              </FilterSelect>
+            </FilterContainer>
+            {filteredTasks.length === 0 ? (
               <p style={{ color: theme.colors.primary }}>
-                No tasks assigned to you at the moment.
+                No tasks match your filter.
               </p>
             ) : (
-              tasks.map((task) => (
-                <TaskCard key={task.id}>
+              filteredTasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  onClick={() => toggleTaskDetails(task.id)}
+                  isOverdue={task.status !== 'completed' && isTaskOverdue(task.dueDate)}
+                  isDueSoon={task.status !== 'completed' && isTaskDueSoon(task.dueDate)}
+                >
                   <div style={{ flex: 1 }}>
                     <strong>{task.title}</strong> - {task.description}
                     <div>Status: {task.status}</div>
+                    {task.status !== 'completed' && (
+                      <div>
+                        {isTaskOverdue(task.dueDate) && (
+                          <span style={{ color: theme.colors.danger, marginLeft: '10px' }}>
+                            Overdue
+                          </span>
+                        )}
+                        {isTaskDueSoon(task.dueDate) && !isTaskOverdue(task.dueDate) && (
+                          <span style={{ color: theme.colors.warning, marginLeft: '10px' }}>
+                            Due Soon
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {selectedTask === task.id && (
+                      <TaskDetails>
+                        <p><strong>Due Date:</strong> {task.dueDate}</p>
+                        <p><strong>Assigned By:</strong> {task.assignedBy}</p>
+                        <p><strong>Details:</strong> {task.description}</p>
+                      </TaskDetails>
+                    )}
                   </div>
                   <Select
                     value={task.status}
                     onChange={(e) =>
                       handleUpdateTaskStatus(task.id, e.target.value as Task['status'])
                     }
+                    onClick={(e) => e.stopPropagation()} // Prevent toggling details when clicking the dropdown
                   >
                     <option value="pending">Pending</option>
                     <option value="in-progress">In Progress</option>
                     <option value="completed">Completed</option>
                   </Select>
+                </TaskCard>
+              ))
+            )}
+          </Section>
+        )}
+
+        {activeTab === 'history' && (
+          <Section>
+            <SectionTitle>Completed Tasks</SectionTitle>
+            {completedTasks.length === 0 ? (
+              <p style={{ color: theme.colors.text }}>
+                No completed tasks yet.
+              </p>
+            ) : (
+              completedTasks.map((task) => (
+                <TaskCard 
+                key={task.id} 
+                onClick={() => toggleTaskDetails(task.id)}
+                >
+                  <div style={{ flex: 1 }}>
+                    <strong>{task.title}</strong> - {task.description}
+                    <div>Status: {task.status}</div>
+                    {selectedTask === task.id && (
+                      <TaskDetails>
+                        <p><strong>Due Date:</strong> {task.dueDate}</p>
+                        <p><strong>Created By:</strong> {task.assignedBy}</p>
+                        <p><strong>Details:</strong> {task.description}</p>
+                      </TaskDetails>
+                    )}
+                  </div>
                 </TaskCard>
               ))
             )}
