@@ -3,6 +3,7 @@ export interface User {
     id: string;
     username: string;
     role: 'employee' | 'manager' | 'admin';
+    name?: string;
     password: string;
     departmentId?: string; // Add departmentId to track which department the user belongs to
   }

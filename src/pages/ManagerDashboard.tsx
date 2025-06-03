@@ -18,7 +18,6 @@ import { User, Department, Task } from '../types';
 import { Container, FlexCenter } from '../styles/commonStyles';
 import { Button } from '../components/Button';
 import { useNavigate } from 'react-router-dom';
-//import { log } from 'console';
 
 const DashboardWrapper = styled.div`
   display: flex;
@@ -234,6 +233,8 @@ const ManagerDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState('departments');
   const [notifications, setNotifications] = useState<string[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
+  // State to track department assignments for each employee in the "Assign Departments" tab
+  const [departmentAssignments, setDepartmentAssignments] = useState<{ [userId: string]: string }>({});
 
   useEffect(() => {
     const handleResize = () => {
@@ -344,11 +345,22 @@ const ManagerDashboard: React.FC = () => {
     addNotification(`Task "${task?.title}" deleted.`);
   };
 
+  const handleAssignDepartment = async (userId: string) => {
+    const departmentId = departmentAssignments[userId];
+    if (!departmentId) return;
+    const updatedUser = await assignUserToDepartment(userId, departmentId);
+    setUsers(users.map((u) => (u.id === userId ? updatedUser : u)));
+    setDepartmentAssignments((prev) => ({ ...prev, [userId]: '' })); // Reset the dropdown
+    addNotification(
+      `Employee "${updatedUser.username}" assigned to department "${departments.find((d) => d.id === departmentId)?.name}".`
+    );
+  };
+
   const managerDepartments = departments.filter((dept) => dept.managerId === user?.id);
 
   const handleLogout = () => {
-    logout ();
-    navigate ('/login');
+    logout();
+    navigate('/login');
     setIsSidebarOpen(false);
   };
 
@@ -379,6 +391,15 @@ const ManagerDashboard: React.FC = () => {
           Employees
         </SidebarItem>
         <SidebarItem
+          active={activeTab === 'assign-departments'}
+          onClick={() => {
+            setActiveTab('assign-departments');
+            setIsSidebarOpen(false);
+          }}
+        >
+          Assign Departments
+        </SidebarItem>
+        <SidebarItem
           active={activeTab === 'tasks'}
           onClick={() => {
             setActiveTab('tasks');
@@ -388,9 +409,9 @@ const ManagerDashboard: React.FC = () => {
           Tasks
         </SidebarItem>
         <SidebarItem
-          active={false} // Add the active prop
-          onClick={ handleLogout }
-          >
+          active={false}
+          onClick={handleLogout}
+        >
           Log Out
         </SidebarItem>
       </Sidebar>
@@ -482,6 +503,52 @@ const ManagerDashboard: React.FC = () => {
                 </div>
               </Card>
             ))}
+          </Section>
+        )}
+
+        {activeTab === 'assign-departments' && (
+          <Section>
+            <SectionTitle>Assign Departments</SectionTitle>
+            {users
+              .filter((u) => u.role === 'employee' && u.id !== user?.id)
+              .map((employee) => (
+                <Card key={employee.id}>
+                  <div style={{ flex: 1 }}>
+                    <strong>{employee.username}</strong> ({employee.role})
+                    <div>
+                      Current Department: {departments.find((d) => d.id === employee.departmentId)?.name || 'Unassigned'}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <Select
+                      value={departmentAssignments[employee.id] || ''}
+                      onChange={(e) =>
+                        setDepartmentAssignments((prev) => ({
+                          ...prev,
+                          [employee.id]: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Select Department</option>
+                      {managerDepartments.map((dept) => (
+                        <option key={dept.id} value={dept.id}>
+                          {dept.name}
+                        </option>
+                      ))}
+                    </Select>
+                    <Button
+                      as="button"
+                      onClick={() => handleAssignDepartment(employee.id)}
+                      disabled={!departmentAssignments[employee.id]}
+                    >
+                      Assign
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            {users.filter((u) => u.role === 'employee' && u.id !== user?.id).length === 0 && (
+              <p>No employees available to assign.</p>
+            )}
           </Section>
         )}
 

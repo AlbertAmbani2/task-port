@@ -17,19 +17,8 @@ export const getCompanyInfo = async () => {
 };
 
 export const signupUser = async (username: string, password: string, role: 'employee' | 'admin') => {
-  let users = JSON.parse(localStorage.getItem('users') || '[]');
-  if (users.some((user: User) => user.username === username)) {
-    throw new Error('Username already exists');
-  }
-  const newUser: User = {
-    id: (users.length + 1).toString(),
-    username,
-    password,
-    role,
-  };
-  users.push(newUser);
-  localStorage.setItem('users', JSON.stringify(users));
-  return newUser;
+  // Disable signups to maintain consistency with JSONPlaceholder users
+  throw new Error('Signups are currently disabled to maintain consistency with JSONPlaceholder users.');
 };
 
 export const loginUser = async (username: string, password: string) => {
@@ -44,27 +33,81 @@ export const loginUser = async (username: string, password: string) => {
   throw new Error('Invalid credentials');
 };
 
+// Static admin user to preserve existing functionality
+const adminUser: User = {
+  id: '1',
+  username: 'admin',
+  password: 'admin123',
+  role: 'admin',
+};
+
+// Local storage key for user roles (for JSONPlaceholder users)
+const USER_ROLES_KEY = 'jsonplaceholder_user_roles';
+
+// Flag to track if JSONPlaceholder users have been fetched
+const JSONPLACEHOLDER_FETCHED_KEY = 'jsonplaceholder_fetched';
+
+// Fetch users from JSONPlaceholder and ensure only admin and JSONPlaceholder users are stored
 export const getUsers = async () => {
-  let users = JSON.parse(localStorage.getItem('users') || '[]');
-  if (users.length === 0) {
-    const defaultUsers: User[] = [
-      { id: '1', username: 'admin', password: 'admin123', role: 'admin' },
-      { id: '2', username: 'john', password: 'john123', role: 'employee' },
-      { id: '3', username: 'jane', password: 'jane123', role: 'employee' },
-      { id: '4', username: 'bob', password: 'bob123', role: 'employee' },
-    ];
-    localStorage.setItem('users', JSON.stringify(defaultUsers));
-    return defaultUsers;
+  let users: User[] = [];
+
+  try {
+    const response = await fetch('https://jsonplaceholder.typicode.com/users');
+    if (!response.ok) throw new Error('Failed to fetch users');
+
+    const jsonUsers = await response.json();
+
+    // Retrieve stored roles from localStorage
+    const storedRoles: { [key: string]: 'employee' | 'manager' } = JSON.parse(
+      localStorage.getItem(USER_ROLES_KEY) || '{}'
+    );
+
+    // Map JSONPlaceholder users to our User type
+    const mappedUsers: User[] = jsonUsers.map((user: any) => ({
+      id: user.id.toString(),
+      username: user.username,
+      password: user.address.zipcode, // Retain the hyphen in the zipcode
+      role: storedRoles[user.id.toString()] || 'employee', // Default to 'employee' if no role assigned
+    }));
+
+    // Combine admin user with JSONPlaceholder users
+    users = [adminUser, ...mappedUsers];
+
+    // Store the updated users list in localStorage, overwriting any signed-up users
+    localStorage.setItem('users', JSON.stringify(users));
+
+    // Mark JSONPlaceholder users as fetched
+    localStorage.setItem(JSONPLACEHOLDER_FETCHED_KEY, 'true');
+  } catch (error) {
+    console.error('Error fetching users from JSONPlaceholder:', error);
+    // Fallback to static admin user if the API fails
+    users = [adminUser];
+    localStorage.setItem('users', JSON.stringify(users));
+    localStorage.setItem(JSONPLACEHOLDER_FETCHED_KEY, 'true');
   }
+
   return users;
 };
 
+// Update user role and persist it for JSONPlaceholder users
 export const updateUserRole = async (userId: string, newRole: 'employee' | 'manager') => {
   const users = JSON.parse(localStorage.getItem('users') || '[]');
   const updatedUsers = users.map((user: User) =>
     user.id === userId ? { ...user, role: newRole } : user
   );
   localStorage.setItem('users', JSON.stringify(updatedUsers));
+
+  // Also update the JSONPlaceholder roles in localStorage if the user is from JSONPlaceholder
+  const jsonUsers = await (await fetch('https://jsonplaceholder.typicode.com/users')).json();
+  const isJsonPlaceholderUser = jsonUsers.some((user: any) => user.id.toString() === userId);
+  if (isJsonPlaceholderUser) {
+    const storedRoles: { [key: string]: 'employee' | 'manager' } = JSON.parse(
+      localStorage.getItem(USER_ROLES_KEY) || '{}'
+    );
+    storedRoles[userId] = newRole;
+    localStorage.setItem(USER_ROLES_KEY, JSON.stringify(storedRoles));
+  }
+
   return updatedUsers.find((user: User) => user.id === userId);
 };
 
@@ -182,7 +225,7 @@ export const seedTasks = async () => {
     return defaultTasks;
   }
   return tasks;
-}
+};
 
 export const getTasks = async () => {
   let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
