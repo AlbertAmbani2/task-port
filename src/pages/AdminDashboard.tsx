@@ -114,7 +114,7 @@ const Section = styled.div`
 
 const SectionTitle = styled.h3`
   font-size: 1.5rem;
-  color: ${({ theme }) => theme.colors.text};
+  color: ${({ theme }) => theme.colors.primary};
   margin-bottom: ${({ theme }) => theme.spacing.medium};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {

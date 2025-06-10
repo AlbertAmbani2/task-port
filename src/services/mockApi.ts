@@ -49,41 +49,50 @@ const JSONPLACEHOLDER_FETCHED_KEY = 'jsonplaceholder_fetched';
 
 // Fetch users from JSONPlaceholder and ensure only admin and JSONPlaceholder users are stored
 export const getUsers = async () => {
-  let users: User[] = [];
+  let users = JSON.parse(localStorage.getItem('users') || '[]');
+  const jsonPlaceholderFetched = localStorage.getItem(JSONPLACEHOLDER_FETCHED_KEY);
 
-  try {
-    const response = await fetch('https://jsonplaceholder.typicode.com/users');
-    if (!response.ok) throw new Error('Failed to fetch users');
+  // If JSONPlaceholder users haven't been fetched, fetch and merge them
+  if (!jsonPlaceholderFetched) {
+    try {
+      const response = await fetch('https://jsonplaceholder.typicode.com/users');
+      if (!response.ok) throw new Error('Failed to fetch users');
 
-    const jsonUsers = await response.json();
+      const jsonUsers = await response.json();
 
-    // Retrieve stored roles from localStorage
-    const storedRoles: { [key: string]: 'employee' | 'manager' } = JSON.parse(
-      localStorage.getItem(USER_ROLES_KEY) || '{}'
-    );
+      // Retrieve stored roles from localStorage
+      const storedRoles: { [key: string]: 'employee' | 'manager' } = JSON.parse(
+        localStorage.getItem(USER_ROLES_KEY) || '{}'
+      );
 
-    // Map JSONPlaceholder users to our User type
-    const mappedUsers: User[] = jsonUsers.map((user: any) => ({
-      id: user.id.toString(),
-      username: user.username,
-      password: user.address.zipcode, // Retain the hyphen in the zipcode
-      role: storedRoles[user.id.toString()] || 'employee', // Default to 'employee' if no role assigned
-    }));
+      // Map JSONPlaceholder users to our User type
+      const existingUsersMap = new Map(users.map((u: User) => [u.id, u]));
+      const mappedUsers: User[] = jsonUsers.map((user: any) => {
+        const existingUser = existingUsersMap.get(user.id.toString()) as User | undefined;
+        return {
+          id: user.id.toString(),
+          username: user.username,
+          password: user.address.zipcode, // Retain the hyphen in the zipcode
+          role: storedRoles[user.id.toString()] || 'employee', // Default to 'employee' if no role assigned
+          departmentId: existingUser?.departmentId, // Preserve existing departmentId
+        };
+      });
 
-    // Combine admin user with JSONPlaceholder users
-    users = [adminUser, ...mappedUsers];
+      // Combine the static admin user with fetched users
+      users = [adminUser, ...mappedUsers];
+      localStorage.setItem('users', JSON.stringify(users));
 
-    // Store the updated users list in localStorage, overwriting any signed-up users
-    localStorage.setItem('users', JSON.stringify(users));
-
-    // Mark JSONPlaceholder users as fetched
-    localStorage.setItem(JSONPLACEHOLDER_FETCHED_KEY, 'true');
-  } catch (error) {
-    console.error('Error fetching users from JSONPlaceholder:', error);
-    // Fallback to static admin user if the API fails
-    users = [adminUser];
-    localStorage.setItem('users', JSON.stringify(users));
-    localStorage.setItem(JSONPLACEHOLDER_FETCHED_KEY, 'true');
+      // Mark JSONPlaceholder users as fetched
+      localStorage.setItem(JSONPLACEHOLDER_FETCHED_KEY, 'true');
+    } catch (error) {
+      console.error('Error fetching users from JSONPlaceholder:', error);
+      // Fallback to static admin user if the API fails
+      if (!users.some((u: User) => u.id === adminUser.id)) {
+        users = [adminUser];
+        localStorage.setItem('users', JSON.stringify(users));
+      }
+      localStorage.setItem(JSONPLACEHOLDER_FETCHED_KEY, 'true');
+    }
   }
 
   return users;

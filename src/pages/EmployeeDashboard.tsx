@@ -356,7 +356,8 @@ fetchTasks();
       </Sidebar>
 
       <MainContent>
-        <Title>Employee Dashboard</Title>
+        {/* <Title>Employee Dashboard </Title> */}
+          {user && <SectionTitle>Welcome, {user.username}</SectionTitle>}
 
         {notifications.map((notification, index) => (
           <NotificationBanner key={index}>

@@ -5,7 +5,7 @@ export const theme = {
     secondary: '#666633', // Olive gray 
     background: '#e8ecef', // Softer gray 
     backgroundLight: '#ffffff', // Keep as white 
-    text: '#008080', // Keep as white
+    text: '#ffffff', // Keep as white
     muted: '#b0bec5', // Lighter muted tone 
     success: '#2e7d32', // Darker green 
     warning: '#ffb300', // Amber 

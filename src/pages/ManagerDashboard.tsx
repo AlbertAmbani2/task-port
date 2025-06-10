@@ -85,7 +85,7 @@ const SidebarItem = styled.div<{ active: boolean }>`
 const MainContent = styled(Container)`
   flex: 1;
   padding: ${({ theme }) => theme.spacing.large};
-  background-color: ${({ theme }) => theme.colors.backgroundLight};
+  background-color: ${({ theme }) => theme.colors.background};
   margin-left: 250px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
@@ -417,7 +417,8 @@ const ManagerDashboard: React.FC = () => {
       </Sidebar>
 
       <MainContent>
-        <Title>Manager Dashboard</Title>
+        {/* <Title>Manager Dashboard</Title> */}
+        {user && <SectionTitle>Welcome, {user.username}</SectionTitle>}
 
         {notifications.map((notification, index) => (
           <NotificationBanner key={index}>
