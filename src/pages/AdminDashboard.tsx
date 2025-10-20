@@ -136,6 +136,8 @@ const UserCard = styled.div`
   align-items: center;
   border: 1px solid ${({ theme }) => theme.colors.muted};
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+  color: ${({ theme }) => theme.colors.primary};
+
 
   @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
     flex-direction: column;
@@ -257,7 +259,7 @@ const AdminDashboard: React.FC = () => {
       if (firstEmployee) {
         setNewTask((prev) => ({ ...prev, assignedTo: firstEmployee.id }));
       }
-       // Notify that signups are disabled
+      // Notify that signups are disabled
       addNotification('Signups are disabled. Only JSONPlaceholder users are available.');
     };
     fetchData();
