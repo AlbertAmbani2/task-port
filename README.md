@@ -44,3 +44,38 @@ You don’t have to ever use `eject`. The curated feature set is suitable for sm
 You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
 
 To learn React, check out the [React documentation](https://reactjs.org/).
+
+
+Role-Based Dashboards:
+
+Admin Dashboard (/admin): 
+Manage users and roles.
+-----------------------------------------------------------------------
+
+Manager Dashboard (/manager): 
+Create departments, assign employees to departments, create/edit/delete tasks.
+
+-----------------------------------------------------------------------
+
+Employee Dashboard (/employee): 
+View assigned tasks, update task status (pending, in-progress, completed). Completed tasks are removed from the active task list but can be viewed in history.
+
+-----------------------------------------------------------------------------------------------
+Signup
+    The app supports user signup via the signupUser function in the mock API.
+    Signup creates a new user with the provided username, password, and role (employee or admin).
+
+-----------------------------------------------------------------------------------------------
+Login
+    Login uses the loginUser function to authenticate against the stored users.
+    Redirects based on role: admin to /admin, manager to /manager, employee to /employee.
+    Admin Credentials:Username: admin
+                    Password: admin123
+
+Default Static Employees (from mock data, role can be changed by admin):Username: john, Password: john123 (default role: employee)
+        Username: jane, Password: jane123 (default role: employee)
+        Username: bob, Password: bob123 (default role: employee)
+
+
+
+

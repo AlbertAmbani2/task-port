@@ -74,7 +74,7 @@ const BackToHomeLink = styled(Link)`
   font-size: 0.9rem; 
   color: ${({ theme }) => theme.colors.primary}; 
   border: 1px solid ${({ theme }) => theme.colors.primary};
-  padding: 5px 10px;
+  padding: 15px 10px;
   border-radius:10px;
   text-decoration: none; 
   position: relative; // For the animated underline effect
