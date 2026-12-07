@@ -2,6 +2,7 @@
 export const theme = {
   colors: {
     primary: '#008080', // Teal 
+    primaryHover: '#006666', // Darker teal for hover states
     secondary: '#666633', // Olive gray 
     background: '#e8ecef', // Softer gray 
     backgroundLight: '#ffffff', // Keep as white 

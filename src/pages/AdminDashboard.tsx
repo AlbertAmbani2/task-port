@@ -379,7 +379,6 @@ const AdminDashboard: React.FC = () => {
                   <UserCard key={u.id}>
                     <div style={{ flex: 1 }}>
                       <strong>{u.username}</strong>
-                      <div>Password: {u.password}</div>
                       <div>Role: {u.role}</div>
                     </div>
                     <Select

@@ -4,6 +4,63 @@ import { User, Department, Task } from '../types';
 // Re-export User, Department, and Task for other modules to use
 export type { User, Department, Task };
 
+const USERS_KEY = 'users';
+const TASKS_KEY = 'tasks';
+const DEPARTMENTS_KEY = 'departments';
+const USER_ROLES_KEY = 'jsonplaceholder_user_roles';
+const JSONPLACEHOLDER_FETCHED_KEY = 'jsonplaceholder_fetched';
+
+const HASH_PREFIX = 'sha256:';
+
+const safeParse = <T,>(value: string | null, fallback: T): T => {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+};
+
+// Passwords are never persisted in clear text. SHA-256 is a defensive,
+// best-effort measure for this client-only demo; a real backend must use
+// a password hashing algorithm such as Argon2/bcrypt.
+export const hashPassword = async (password: string): Promise<string> => {
+  const data = new TextEncoder().encode(password);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  const hex = Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+  return `${HASH_PREFIX}${hex}`;
+};
+
+const withoutPasswordHash = (user: User): User => {
+  const { passwordHash, ...safeUser } = user;
+  return safeUser as User;
+};
+
+// Reads users from storage and migrates any legacy plaintext passwords to hashes.
+const getStoredUsers = async (): Promise<User[]> => {
+  const raw = safeParse<any[]>(localStorage.getItem(USERS_KEY), []);
+  let migrated = false;
+
+  const users = await Promise.all(
+    raw.map(async (stored) => {
+      if (stored?.password && !stored.passwordHash) {
+        migrated = true;
+        const { password, ...rest } = stored;
+        return { ...rest, passwordHash: await hashPassword(String(password)) } as User;
+      }
+      return stored as User;
+    })
+  );
+
+  if (migrated) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+
+  return users;
+};
+
 export const getCompanyInfo = async () => {
   return new Promise<{ title: string; description: string }>((resolve) => {
     setTimeout(() => {
@@ -16,80 +73,101 @@ export const getCompanyInfo = async () => {
   });
 };
 
-export const signupUser = async (username: string, password: string, role: 'employee' | 'admin') => {
+export const signupUser = async (
+  _username: string,
+  _password: string,
+  _role: 'employee' | 'admin'
+) => {
   // Disable signups to maintain consistency with JSONPlaceholder users
   throw new Error('Signups are currently disabled to maintain consistency with JSONPlaceholder users.');
 };
 
+// The first admin is provisioned from the environment so no credentials are
+// hard-coded in the repository. Set VITE_ADMIN_USERNAME / VITE_ADMIN_PASSWORD.
+const buildAdminUser = async (): Promise<User | null> => {
+  const username = import.meta.env.VITE_ADMIN_USERNAME;
+  const password = import.meta.env.VITE_ADMIN_PASSWORD;
+  if (!username || !password) return null;
+
+  return {
+    id: '1',
+    username,
+    passwordHash: await hashPassword(password),
+    role: 'admin',
+  };
+};
+
 export const loginUser = async (username: string, password: string) => {
-  let users = JSON.parse(localStorage.getItem('users') || '[]');
+  let users = await getStoredUsers();
   if (users.length === 0) {
     users = await getUsers();
   }
-  const user = users.find((u: User) => u.username === username && u.password === password);
+
+  const passwordHash = await hashPassword(password);
+  const user = users.find((u) => u.username === username && u.passwordHash === passwordHash);
   if (user) {
-    return user;
+    return withoutPasswordHash(user);
   }
+
   throw new Error('Invalid credentials');
 };
 
-// Static admin user to preserve existing functionality
-const adminUser: User = {
-  id: '1',
-  username: 'admin',
-  password: 'admin123',
-  role: 'admin',
-};
-
-// Local storage key for user roles (for JSONPlaceholder users)
-const USER_ROLES_KEY = 'jsonplaceholder_user_roles';
-
-// Flag to track if JSONPlaceholder users have been fetched
-const JSONPLACEHOLDER_FETCHED_KEY = 'jsonplaceholder_fetched';
-
 // Fetch users from JSONPlaceholder and ensure only admin and JSONPlaceholder users are stored
 export const getUsers = async () => {
-  let users = JSON.parse(localStorage.getItem('users') || '[]');
+  let users = await getStoredUsers();
   const jsonPlaceholderFetched = localStorage.getItem(JSONPLACEHOLDER_FETCHED_KEY);
 
   // If JSONPlaceholder users haven't been fetched, fetch and merge them
   if (!jsonPlaceholderFetched) {
     try {
-      const response = await fetch('https://jsonplaceholder.typicode.com/users');
+      const response = await fetch('https://jsonplaceholder.typicode.com/users', {
+        signal: AbortSignal.timeout(8000),
+      });
       if (!response.ok) throw new Error('Failed to fetch users');
 
       const jsonUsers = await response.json();
 
       // Retrieve stored roles from localStorage
-      const storedRoles: { [key: string]: 'employee' | 'manager' } = JSON.parse(
-        localStorage.getItem(USER_ROLES_KEY) || '{}'
+      const storedRoles = safeParse<{ [key: string]: 'employee' | 'manager' }>(
+        localStorage.getItem(USER_ROLES_KEY),
+        {}
       );
 
-      // Map JSONPlaceholder users to our User type
       const existingUsersMap = new Map(users.map((u: User) => [u.id, u]));
-      const mappedUsers: User[] = jsonUsers.map((user: any) => {
-        const existingUser = existingUsersMap.get(user.id.toString()) as User | undefined;
-        return {
-          id: user.id.toString(),
-          username: user.username,
-          password: user.address.zipcode, // Retain the hyphen in the zipcode
-          role: storedRoles[user.id.toString()] || 'employee', // Default to 'employee' if no role assigned
-          departmentId: existingUser?.departmentId, // Preserve existing departmentId
-        };
-      });
+      const adminUser = await buildAdminUser();
 
-      // Combine the static admin user with fetched users
-      users = [adminUser, ...mappedUsers];
-      localStorage.setItem('users', JSON.stringify(users));
+      // Map JSONPlaceholder users to our User type
+      const mappedUsers: User[] = await Promise.all(
+        jsonUsers.map(async (user: any) => {
+          const id = user.id.toString();
+          const existingUser = existingUsersMap.get(id);
+          const demoSecret = user.address?.zipcode ?? crypto.randomUUID();
+
+          return {
+            id,
+            username: user.username,
+            // Demo accounts use the public postcode as their credential, but it is
+            // still stored as a hash rather than in clear text.
+            passwordHash: existingUser?.passwordHash ?? (await hashPassword(String(demoSecret))),
+            role: storedRoles[id] || 'employee',
+            departmentId: existingUser?.departmentId,
+          };
+        })
+      );
+
+      // Combine the provisioned admin user with fetched users
+      users = adminUser ? [adminUser, ...mappedUsers] : mappedUsers;
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
 
       // Mark JSONPlaceholder users as fetched
       localStorage.setItem(JSONPLACEHOLDER_FETCHED_KEY, 'true');
     } catch (error) {
       console.error('Error fetching users from JSONPlaceholder:', error);
-      // Fallback to static admin user if the API fails
-      if (!users.some((u: User) => u.id === adminUser.id)) {
-        users = [adminUser];
-        localStorage.setItem('users', JSON.stringify(users));
+      // Fallback to the provisioned admin user if the API fails
+      const adminUser = await buildAdminUser();
+      if (adminUser && !users.some((u: User) => u.id === adminUser.id)) {
+        users = [adminUser, ...users];
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
       }
       localStorage.setItem(JSONPLACEHOLDER_FETCHED_KEY, 'true');
     }
@@ -100,69 +178,74 @@ export const getUsers = async () => {
 
 // Update user role and persist it for JSONPlaceholder users
 export const updateUserRole = async (userId: string, newRole: 'employee' | 'manager') => {
-  const users = JSON.parse(localStorage.getItem('users') || '[]');
+  const users = await getStoredUsers();
   const updatedUsers = users.map((user: User) =>
     user.id === userId ? { ...user, role: newRole } : user
   );
-  localStorage.setItem('users', JSON.stringify(updatedUsers));
+  localStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
 
-  // Also update the JSONPlaceholder roles in localStorage if the user is from JSONPlaceholder
-  const jsonUsers = await (await fetch('https://jsonplaceholder.typicode.com/users')).json();
-  const isJsonPlaceholderUser = jsonUsers.some((user: any) => user.id.toString() === userId);
-  if (isJsonPlaceholderUser) {
-    const storedRoles: { [key: string]: 'employee' | 'manager' } = JSON.parse(
-      localStorage.getItem(USER_ROLES_KEY) || '{}'
-    );
-    storedRoles[userId] = newRole;
-    localStorage.setItem(USER_ROLES_KEY, JSON.stringify(storedRoles));
-  }
+  // Persist the role so it is restored the next time users are fetched.
+  const storedRoles = safeParse<{ [key: string]: 'employee' | 'manager' }>(
+    localStorage.getItem(USER_ROLES_KEY),
+    {}
+  );
+  storedRoles[userId] = newRole;
+  localStorage.setItem(USER_ROLES_KEY, JSON.stringify(storedRoles));
 
-  return updatedUsers.find((user: User) => user.id === userId);
+  const updatedUser = updatedUsers.find((user: User) => user.id === userId);
+  if (!updatedUser) throw new Error('User not found');
+  return updatedUser;
 };
 
 // New functions for departments and tasks
 export const createDepartment = async (name: string, managerId: string) => {
-  const departments = JSON.parse(localStorage.getItem('departments') || '[]');
+  const departments = safeParse<Department[]>(localStorage.getItem(DEPARTMENTS_KEY), []);
   const newDepartment: Department = {
-    id: (departments.length + 1).toString(),
+    id: crypto.randomUUID(),
     name,
     managerId,
   };
   departments.push(newDepartment);
-  localStorage.setItem('departments', JSON.stringify(departments));
+  localStorage.setItem(DEPARTMENTS_KEY, JSON.stringify(departments));
   return newDepartment;
 };
 
 export const getDepartments = async () => {
-  return JSON.parse(localStorage.getItem('departments') || '[]') as Department[];
+  return safeParse<Department[]>(localStorage.getItem(DEPARTMENTS_KEY), []);
 };
 
 export const assignUserToDepartment = async (userId: string, departmentId: string) => {
-  const users = JSON.parse(localStorage.getItem('users') || '[]');
+  const users = await getStoredUsers();
   const updatedUsers = users.map((user: User) =>
     user.id === userId ? { ...user, departmentId } : user
   );
-  localStorage.setItem('users', JSON.stringify(updatedUsers));
-  return updatedUsers.find((user: User) => user.id === userId);
+  localStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
+  const updatedUser = updatedUsers.find((user: User) => user.id === userId);
+  if (!updatedUser) throw new Error('User not found');
+  return updatedUser;
 };
 
 export const removeUserFromDepartment = async (userId: string) => {
-  const users = JSON.parse(localStorage.getItem('users') || '[]');
+  const users = await getStoredUsers();
   const updatedUsers = users.map((user: User) =>
     user.id === userId ? { ...user, departmentId: undefined } : user
   );
-  localStorage.setItem('users', JSON.stringify(updatedUsers));
-  return updatedUsers.find((user: User) => user.id === userId);
+  localStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
+  const updatedUser = updatedUsers.find((user: User) => user.id === userId);
+  if (!updatedUser) throw new Error('User not found');
+  return updatedUser;
 };
 
 export const removeUserFromOrganization = async (userId: string) => {
-  const users = JSON.parse(localStorage.getItem('users') || '[]');
+  const users = await getStoredUsers();
   const updatedUsers = users.filter((user: User) => user.id !== userId);
-  localStorage.setItem('users', JSON.stringify(updatedUsers));
+  localStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
+
   // Also remove tasks assigned to this user
-  const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  const tasks = safeParse<Task[]>(localStorage.getItem(TASKS_KEY), []);
   const updatedTasks = tasks.filter((task: Task) => task.assignedTo !== userId);
-  localStorage.setItem('tasks', JSON.stringify(updatedTasks));
+  localStorage.setItem(TASKS_KEY, JSON.stringify(updatedTasks));
+
   return updatedUsers;
 };
 
@@ -175,9 +258,9 @@ export const createTask = async (
   dueDate: string = new Date().toISOString(), // Default to current date if not provided
   assignedBy: string = createdBy
 ) => {
-  const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  const tasks = safeParse<Task[]>(localStorage.getItem(TASKS_KEY), []);
   const newTask: Task = {
-    id: (tasks.length + 1).toString(),
+    id: crypto.randomUUID(),
     title,
     description,
     assignedTo,
@@ -188,12 +271,12 @@ export const createTask = async (
     assignedBy,
   };
   tasks.push(newTask);
-  localStorage.setItem('tasks', JSON.stringify(tasks));
+  localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
   return newTask;
 };
 
 export const seedTasks = async () => {
-  const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  const tasks = safeParse<Task[]>(localStorage.getItem(TASKS_KEY), []);
   if (tasks.length === 0) {
     const defaultTasks: Task[] = [
       {
@@ -230,14 +313,14 @@ export const seedTasks = async () => {
         assignedBy: '1',
       },
     ];
-    localStorage.setItem('tasks', JSON.stringify(defaultTasks));
+    localStorage.setItem(TASKS_KEY, JSON.stringify(defaultTasks));
     return defaultTasks;
   }
   return tasks;
 };
 
 export const getTasks = async () => {
-  let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  let tasks = safeParse<Task[]>(localStorage.getItem(TASKS_KEY), []);
   if (tasks.length === 0) {
     tasks = await seedTasks();
   }
@@ -245,17 +328,19 @@ export const getTasks = async () => {
 };
 
 export const updateTask = async (taskId: string, updates: Partial<Task>) => {
-  const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  const tasks = safeParse<Task[]>(localStorage.getItem(TASKS_KEY), []);
   const updatedTasks = tasks.map((task: Task) =>
     task.id === taskId ? { ...task, ...updates } : task
   );
-  localStorage.setItem('tasks', JSON.stringify(updatedTasks));
-  return updatedTasks.find((task: Task) => task.id === taskId);
+  localStorage.setItem(TASKS_KEY, JSON.stringify(updatedTasks));
+  const updatedTask = updatedTasks.find((task: Task) => task.id === taskId);
+  if (!updatedTask) throw new Error('Task not found');
+  return updatedTask;
 };
 
 export const deleteTask = async (taskId: string) => {
-  const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+  const tasks = safeParse<Task[]>(localStorage.getItem(TASKS_KEY), []);
   const updatedTasks = tasks.filter((task: Task) => task.id !== taskId);
-  localStorage.setItem('tasks', JSON.stringify(updatedTasks));
+  localStorage.setItem(TASKS_KEY, JSON.stringify(updatedTasks));
   return updatedTasks;
 };

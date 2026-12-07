@@ -1,81 +1,62 @@
-# Getting Started with Create React App
+# Task App
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A role-based task management demo built with React, TypeScript, React Router and
+styled-components. The app runs entirely in the browser and uses `localStorage`
+as its mock backend.
+
+> This project is a front-end demo, not a production system. Authentication and
+> authorization are enforced client-side and must be replaced by a real backend
+> before handling real data (see "Security notes").
 
 ## Available Scripts
 
-In the project directory, you can run:
-
 ### `yarn start`
 
-Runs the app in the development mode.\
+Runs the app in development mode with Vite.
 Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
-
-### `yarn test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
 
 ### `yarn build`
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Builds the production bundle to the `build` folder.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### `yarn preview`
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Serves the production build locally.
 
-### `yarn eject`
+### `yarn test`
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+Runs the Vitest test suite once. Use `yarn test:watch` for watch mode.
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### `yarn typecheck`
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+Runs the TypeScript compiler in check-only mode.
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## Roles
 
-## Learn More
+- **Admin** (`/admin`): manage users and roles, create/manage tasks.
+- **Manager** (`/manager`): create departments, assign employees, create/edit/delete tasks.
+- **Employee** (`/employee`): view assigned tasks and update their status.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Admin provisioning
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+No credentials are committed to the repository. To provision the first admin,
+create a local `.env` file (see `.env.example`) with:
 
+```
+VITE_ADMIN_USERNAME=your-admin-username
+VITE_ADMIN_PASSWORD=your-strong-password
+```
 
-Role-Based Dashboards:
+The password is hashed before it is stored. Demo employees are loaded from
+JSONPlaceholder and keep their original demo credentials.
 
-Admin Dashboard (/admin): 
-Manage users and roles.
------------------------------------------------------------------------
+## Security notes
 
-Manager Dashboard (/manager): 
-Create departments, assign employees to departments, create/edit/delete tasks.
-
------------------------------------------------------------------------
-
-Employee Dashboard (/employee): 
-View assigned tasks, update task status (pending, in-progress, completed). Completed tasks are removed from the active task list but can be viewed in history.
-
------------------------------------------------------------------------------------------------
-Signup
-    The app supports user signup via the signupUser function in the mock API.
-    Signup creates a new user with the provided username, password, and role (employee or admin).
-
------------------------------------------------------------------------------------------------
-Login
-    Login uses the loginUser function to authenticate against the stored users.
-    Redirects based on role: admin to /admin, manager to /manager, employee to /employee.
-    Admin Credentials:Username: admin
-                    Password: admin123
-
-Default Static Employees (from mock data, role can be changed by admin):Username: john, Password: john123 (default role: employee)
-        Username: jane, Password: jane123 (default role: employee)
-        Username: bob, Password: bob123 (default role: employee)
-
-
-
-
+- Passwords are hashed (SHA-256) before being persisted; plaintext passwords are
+  never stored or rendered.
+- The session user is stored without credential material.
+- All role dashboards are protected by `ProtectedRoute`.
+- Dependencies are kept current; run `yarn audit` and `yarn typecheck` in CI.
+- For real deployments, move authentication, authorization and data storage to a
+  server with Argon2/bcrypt hashing, HttpOnly session cookies and server-side
+  role/ownership checks.

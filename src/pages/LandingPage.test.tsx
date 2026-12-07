@@ -2,9 +2,11 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ThemeProvider } from 'styled-components';
 import LandingPage from './LandingPage';
+import { theme } from '../styles/theme';
 
-jest.mock('../services/mockApi', () => ({
+vi.mock('../services/mockApi', () => ({
   getCompanyInfo: async () => ({
     title: 'Test Company',
     description: 'Test Description',
@@ -13,9 +15,11 @@ jest.mock('../services/mockApi', () => ({
 
 test('renders company info and buttons', async () => {
   render(
-    <MemoryRouter>
-      <LandingPage />
-    </MemoryRouter>
+    <ThemeProvider theme={theme}>
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>
+    </ThemeProvider>
   );
 
   // Check for loading state

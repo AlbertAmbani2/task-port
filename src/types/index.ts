@@ -4,7 +4,8 @@ export interface User {
     username: string;
     role: 'employee' | 'manager' | 'admin';
     name?: string;
-    password: string;
+    // Hashed credential only. Plaintext passwords are never stored.
+    passwordHash?: string;
     departmentId?: string; // Add departmentId to track which department the user belongs to
   }
   

@@ -46,7 +46,6 @@ const ErrorMessage = styled.p`
 const SignUpPage: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'employee' | 'admin'>('employee');
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
@@ -54,7 +53,7 @@ const SignUpPage: React.FC = () => {
     e.preventDefault();
     setError('');
     try {
-      await signupUser(username, password, role);
+      await signupUser(username, password, 'employee');
       navigate('/login');
     } catch (err) {
       setError('Username already exists or invalid input');

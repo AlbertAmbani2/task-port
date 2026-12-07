@@ -43,7 +43,12 @@ function App() {
             />
             <Route 
             path="/employee" 
-            Component={EmployeeDashboard} />
+            element={
+              <ProtectedRoute role="employee">
+                <EmployeeDashboard />
+              </ProtectedRoute>
+            }
+            />
           </Routes>
         </Router>
       </AuthProvider> 

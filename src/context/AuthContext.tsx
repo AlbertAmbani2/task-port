@@ -14,25 +14,42 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+// Never persist credential material in the browser.
+const toSessionUser = (user: User | null): User | null => {
+  if (!user) return null;
+  const { passwordHash, ...sessionUser } = user;
+  return sessionUser as User;
+};
+
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => {
-    const savedUser =localStorage.getItem('user');
-    return savedUser ? JSON.parse(savedUser) : null;
-  }
-);
+    const savedUser = localStorage.getItem('user');
+    if (!savedUser) return null;
+    try {
+      return toSessionUser(JSON.parse(savedUser) as User);
+    } catch {
+      localStorage.removeItem('user');
+      return null;
+    }
+  });
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      try {
+        setUser(toSessionUser(JSON.parse(storedUser) as User));
+      } catch {
+        localStorage.removeItem('user');
+      }
     }
   }, []);
 
   const login = async (username: string, password: string) => {
-    const user = await loginUser(username, password);
-    setUser(user);
-    localStorage.setItem('user', JSON.stringify(user));
-    return user;
+    const loggedInUser = await loginUser(username, password);
+    const sessionUser = toSessionUser(loggedInUser) as User;
+    setUser(sessionUser);
+    localStorage.setItem('user', JSON.stringify(sessionUser));
+    return sessionUser;
   };
 
   const logout = () => {
